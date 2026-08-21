@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Garment ERP - Unified Master Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-100 font-sans text-slate-800">
+
+  <div class="flex h-screen overflow-hidden">
+    
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col justify-between p-4">
+      <div>
+        <div class="flex items-center space-x-3 mb-6 px-2">
+          <div class="bg-indigo-600 p-2 rounded-lg text-white">
+            <i class="fa-solid fa-industry text-xl"></i>
+          </div>
+          <span class="text-xl font-bold text-white tracking-wide">Garment ERP</span>
+        </div>
+
+        <!-- ROLE SWITCHER -->
+        <div class="bg-slate-800 p-3 rounded-lg mb-6 border border-slate-700">
+          <label class="block text-xs text-slate-400 font-semibold mb-1 uppercase">Active Module</label>
+          <select id="userRoleSelect" onchange="changeRole()" class="w-full bg-slate-900 text-indigo-400 font-bold border border-slate-700 rounded p-1.5 text-sm focus:outline-none">
+            <option value="dashboard">⭐ Central Dashboard (In/Out/BOM)</option>
+            <option value="merchandiser">👔 Merchant BOM Entry</option>
+            <option value="grn">📦 Warehouse Stock IN (GRN)</option>
+            <option value="issue">📤 Store Stock OUT (Issue)</option>
+          </select>
+        </div>
+
+        <!-- NAVIGATION LINKS -->
+        <nav class="space-y-1" id="sidebar-nav"></nav>
+      </div>
+
+      <div class="text-xs text-slate-500 border-t border-slate-800 pt-4 px-2">
+        Garment OS Enterprise v5.2
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+      
+      <!-- HEADER -->
+      <header class="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-6">
+        <h1 class="text-xl font-bold text-slate-800" id="header-title">Central Inventory & Pending Dashboard</h1>
+        <span id="role-badge" class="bg-indigo-100 text-indigo-800 text-xs font-bold px-3 py-1 rounded-full uppercase">All-In-One Control</span>
+      </header>
+
+      <!-- CONTENT BODY -->
+      <main class="flex-1 overflow-y-auto p-6 space-y-6">
+        
+        <!-- SECTION 0: CENTRAL UNIFIED DASHBOARD -->
+        <div id="module-dashboard" class="space-y-6">
+          
+          <!-- SUMMARY METRICS WITH PENDING -->
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+            <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-indigo-600">
+              <div class="text-[11px] font-bold text-slate-400 uppercase">Total Required (BOM)</div>
+              <div class="text-xl font-bold text-slate-800 mt-1" id="dash-total-req">0</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-emerald-600">
+              <div class="text-[11px] font-bold text-slate-400 uppercase">Total Received (IN)</div>
+              <div class="text-xl font-bold text-emerald-600 mt-1" id="dash-total-in">0</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-orange-500">
+              <div class="text-[11px] font-bold text-slate-400 uppercase">Pending Quantity</div>
+              <div class="text-xl font-bold text-orange-600 mt-1" id="dash-total-pending">0</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-rose-600">
+              <div class="text-[11px] font-bold text-slate-400 uppercase">Total Issued (OUT)</div>
+              <div class="text-xl font-bold text-rose-600 mt-1" id="dash-total-out">0</div>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm border-l-4 border-l-blue-600">
+              <div class="text-[11px] font-bold text-slate-400 uppercase">Stock Balance</div>
+              <div class="text-xl font-bold text-blue-600 mt-1" id="dash-total-balance">0</div>
+            </div>
+          </div>
+
+          <!-- UNIFIED SEARCH & MULTI-FILTER BAR -->
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+            <h3 class="text-sm font-bold text-slate-700 flex items-center">
+              <i class="fa-solid fa-magnifying-glass text-indigo-600 mr-2"></i>Global Inventory & BOM Search Engine
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+              <div class="md:col-span-2">
+                <input type="text" id="dash-search" onkeyup="applyDashFilter()" placeholder="Search Code, Style, Buyer, Colour..." class="w-full border rounded-lg p-2 text-xs font-medium">
+              </div>
+              <div>
+                <select id="dash-so-filter" onchange="applyDashFilter()" class="w-full border rounded-lg p-2 text-xs font-medium">
+                  <option value="">All Sales Orders (SO)</option>
+                </select>
+              </div>
+              <div>
+                <select id="dash-cat-filter" onchange="applyDashFilter()" class="w-full border rounded-lg p-2 text-xs font-medium">
+                  <option value="">All Categories</option>
+                  <option value="Fabric">Fabric</option>
+                  <option value="Button">Button</option>
+                  <option value="Thread">Thread</option>
+                  <option value="Zipper">Zipper</option>
+                  <option value="Label">Label</option>
+                </select>
+              </div>
+              <div>
+                <button onclick="resetDashFilters()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold p-2 rounded-lg text-xs transition">
+                  <i class="fa-solid fa-rotate mr-1"></i> Reset Search
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ALL-IN-ONE MASTER TABLE -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-200 flex justify-between items-center">
+              <h2 class="text-lg font-bold text-slate-800">BOM Material Requirement vs Received & Issued Summary</h2>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs text-slate-600">
+                <thead class="bg-slate-900 text-slate-200 font-bold uppercase">
+                  <tr>
+                    <th class="py-3 px-3">Item Code</th>
+                    <th class="py-3 px-3">SO / Style / Buyer</th>
+                    <th class="py-3 px-3">Category</th>
+                    <th class="py-3 px-3">Colour / Size</th>
+                    <th class="py-3 px-3">Requirement</th>
+                    <th class="py-3 px-3 text-emerald-400">Received (IN)</th>
+                    <th class="py-3 px-3 text-orange-400">Pending</th>
+                    <th class="py-3 px-3 text-rose-400">Issued (OUT)</th>
+                    <th class="py-3 px-3 text-blue-300">Stock Balance</th>
+                    <th class="py-3 px-3 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-master-table-body" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- SECTION 1: MERCHANDISER MODULE -->
+        <div id="module-merchandiser" class="hidden space-y-6">
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+              <h2 class="text-lg font-bold text-slate-800">
+                <i class="fa-solid fa-file-circle-plus text-indigo-600 mr-2"></i>Create Master BOM Order
+              </h2>
+              <button type="button" onclick="openPresetModal()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-3 py-1.5 rounded-lg text-xs transition border border-indigo-200 flex items-center">
+                <i class="fa-solid fa-gear mr-1.5"></i> Manage Dropdown Items
+              </button>
+            </div>
+            
+            <form onsubmit="handleCreateBOM(event)" class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Sales Order (SO #)</label>
+                  <input type="text" id="bom-so" required placeholder="SO-2026-001" class="w-full border rounded-lg p-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Style Name / No</label>
+                  <input type="text" id="bom-style" required placeholder="Polo Shirt #402" class="w-full border rounded-lg p-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Buyer Name</label>
+                  <input type="text" id="bom-buyer" required placeholder="Tommy Hilfiger" class="w-full border rounded-lg p-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Total Order Qty (Pcs)</label>
+                  <input type="number" id="bom-order-qty" min="1" required placeholder="5000" class="w-full border rounded-lg p-2 text-sm">
+                </div>
+              </div>
+
+              <div class="border border-slate-200 rounded-lg p-4 bg-slate-50 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                  <h3 class="font-bold text-sm text-slate-800">Add Material Items</h3>
+                  <button type="button" onclick="addMaterialRow()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                    <i class="fa-solid fa-plus mr-1"></i> Add Item Row
+                  </button>
+                </div>
+                <div class="space-y-3" id="bom-materials-container"></div>
+              </div>
+
+              <div class="flex justify-end">
+                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-lg text-sm transition shadow-md">
+                  <i class="fa-solid fa-check-double mr-2"></i> Save BOM Data
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- SECTION 2: WAREHOUSE STOCK IN (GRN) MODULE -->
+        <div id="module-grn" class="hidden space-y-6">
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            <h2 class="text-lg font-bold text-slate-800 border-b pb-2">
+              <i class="fa-solid fa-truck-ramp-box text-emerald-600 mr-2"></i>Stock IN (GRN Entry)
+            </h2>
+            <form onsubmit="handleProcessGRN(event)" class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Select BOM Item Code</label>
+                  <select id="grn-item-select" required class="w-full border rounded-lg p-2 text-sm font-medium"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Supplier Invoice / Ref</label>
+                  <input type="text" id="grn-supplier-ref" required placeholder="SUP-INV-2026-99" class="w-full border rounded-lg p-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Received Quantity (IN)</label>
+                  <input type="number" id="grn-qty" min="1" required placeholder="500" class="w-full border rounded-lg p-2 text-sm">
+                </div>
+              </div>
+              <div class="flex justify-end">
+                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-lg text-sm transition">
+                  <i class="fa-solid fa-file-invoice mr-2"></i> Save Stock IN
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- SECTION 3: STORE STOCK OUT (ISSUE) MODULE -->
+        <div id="module-issue" class="hidden space-y-6">
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            <h2 class="text-lg font-bold text-slate-800 border-b pb-2">
+              <i class="fa-solid fa-boxes-packing text-rose-600 mr-2"></i>Stock OUT (Material Issue to Production)
+            </h2>
+            <form onsubmit="handleProcessIssue(event)" class="space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Select BOM Item Code</label>
+                  <select id="issue-item-select" required class="w-full border rounded-lg p-2 text-sm font-medium"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Issue Requisition / Line No</label>
+                  <input type="text" id="issue-ref" required placeholder="LINE-02-REQ" class="w-full border rounded-lg p-2 text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Issued Quantity (OUT)</label>
+                  <input type="number" id="issue-qty" min="1" required placeholder="200" class="w-full border rounded-lg p-2 text-sm">
+                </div>
+              </div>
+              <div class="flex justify-end">
+                <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-6 py-2.5 rounded-lg text-sm transition">
+                  <i class="fa-solid fa-paper-plane mr-2"></i> Confirm Stock OUT
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MANAGE DROPDOWN PRESETS MODAL -->
+  <div id="preset-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-sliders text-indigo-600 mr-2"></i>Manage Material Dropdown Items</h3>
+        <button onclick="closeModal('preset-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <!-- ADD NEW PRESET FORM -->
+      <form onsubmit="handleSavePreset(event)" class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2 text-xs">
+        <input type="hidden" id="preset-edit-id">
+        <div class="font-bold text-slate-700" id="preset-form-title">Add New Material Preset</div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase">Material Name</label>
+            <input type="text" id="preset-name" required placeholder="Cotton Single Jersey" class="w-full border rounded p-1.5">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase">Category</label>
+            <select id="preset-cat" class="w-full border rounded p-1.5 font-bold">
+              <option value="FAB">Fabric (FAB)</option>
+              <option value="BTN">Button (BTN)</option>
+              <option value="THD">Thread (THD)</option>
+              <option value="ZIP">Zipper (ZIP)</option>
+              <option value="LBL">Label (LBL)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase">Unit</label>
+            <select id="preset-unit" class="w-full border rounded p-1.5">
+              <option value="Yards">Yards</option>
+              <option value="Pieces">Pieces</option>
+              <option value="Spools">Spools</option>
+              <option value="Meters">Meters</option>
+              <option value="Kgs">Kgs</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase">Default Spec</label>
+            <input type="text" id="preset-size" placeholder="GSM 180 / 18L" class="w-full border rounded p-1.5">
+          </div>
+        </div>
+        <div class="flex justify-end space-x-2 pt-1">
+          <button type="button" onclick="resetPresetForm()" class="px-3 py-1 bg-slate-200 text-slate-700 font-bold rounded">Clear</button>
+          <button type="submit" id="preset-submit-btn" class="px-3 py-1 bg-indigo-600 text-white font-bold rounded">Add to Dropdown</button>
+        </div>
+      </form>
+
+      <!-- PRESETS LIST TABLE -->
+      <div class="max-h-60 overflow-y-auto border border-slate-200 rounded-lg">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-100 font-bold text-slate-700 uppercase border-b">
+            <tr>
+              <th class="p-2">Name</th>
+              <th class="p-2">Category</th>
+              <th class="p-2">Unit</th>
+              <th class="p-2">Spec</th>
+              <th class="p-2 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="preset-table-body" class="divide-y"></tbody>
+        </table>
+      </div>
+
+      <div class="flex justify-end border-t pt-3">
+        <button type="button" onclick="closeModal('preset-modal')" class="px-4 py-1.5 bg-slate-800 text-white font-bold rounded text-xs">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT BOM MODAL -->
+  <div id="edit-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-pen-to-square text-indigo-600 mr-2"></i>Edit BOM Item Details</h3>
+        <button onclick="closeModal('edit-modal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <form onsubmit="handleSaveEdit(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="edit-item-id">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Item Code</label>
+          <input type="text" id="edit-code" readonly class="w-full bg-slate-100 border rounded p-2 font-mono font-bold text-indigo-600">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Sales Order (SO #)</label>
+            <input type="text" id="edit-so" required class="w-full border rounded p-2">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Style Name</label>
+            <input type="text" id="edit-style" required class="w-full border rounded p-2">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Colour</label>
+            <input type="text" id="edit-colour" required class="w-full border rounded p-2">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Size / Spec</label>
+            <input type="text" id="edit-size" required class="w-full border rounded p-2">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Required Quantity</label>
+            <input type="number" min="1" id="edit-qty" required class="w-full border rounded p-2 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Unit</label>
+            <select id="edit-unit" class="w-full border rounded p-2">
+              <option>Yards</option>
+              <option>Pieces</option>
+              <option>Spools</option>
+              <option>Meters</option>
+              <option>Kgs</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end space-x-2 pt-3 border-t">
+          <button type="button" onclick="closeModal('edit-modal')" class="px-4 py-2 border rounded text-slate-600 font-bold">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // DYNAMIC & EDITABLE ITEM PRESETS DATABASE
+    let itemPresets = [
+      { id: 1, name: 'Cotton Single Jersey Fabric', catPrefix: 'FAB', category: 'Fabric', unit: 'Yards', defaultSize: 'GSM 180' },
+      { id: 2, name: 'Polyester Interlock Fabric', catPrefix: 'FAB', category: 'Fabric', unit: 'Meters', defaultSize: 'GSM 220' },
+      { id: 3, name: 'Standard Chalk Button', catPrefix: 'BTN', category: 'Button', unit: 'Pieces', defaultSize: '18L' },
+      { id: 4, name: 'Metal Jeans Button', catPrefix: 'BTN', category: 'Button', unit: 'Pieces', defaultSize: '24L' },
+      { id: 5, name: 'Spun Polyester Sewing Thread', catPrefix: 'THD', category: 'Thread', unit: 'Spools', defaultSize: '40/2 4000m' },
+      { id: 6, name: 'Nylon Coil Zipper #5', catPrefix: 'ZIP', category: 'Zipper', unit: 'Pieces', defaultSize: '24 Inch' },
+      { id: 7, name: 'Woven Care Label', catPrefix: 'LBL', category: 'Label', unit: 'Pieces', defaultSize: '3x5 cm' }
+    ];
+
+    // INITIAL DATABASE
+    let masterBOMItems = [
+      {
+        id: 101,
+        code: 'FAB-NVY-101',
+        salesOrder: 'SO-2026-001',
+        style: 'Polo Shirt A1',
+        buyer: 'Tommy Hilfiger',
+        category: 'Fabric',
+        colour: 'Navy Blue',
+        size: 'GSM 180',
+        requiredQty: 2500,
+        unit: 'Yards',
+        totalIn: 2000,
+        totalOut: 800
+      },
+      {
+        id: 102,
+        code: 'BTN-WHT-102',
+        salesOrder: 'SO-2026-001',
+        style: 'Polo Shirt A1',
+        buyer: 'Tommy Hilfiger',
+        category: 'Button',
+        colour: 'Chalk White',
+        size: '18L',
+        requiredQty: 15000,
+        unit: 'Pieces',
+        totalIn: 15000,
+        totalOut: 5000
+      }
+    ];
+
+    let itemCodeCounter = 103;
+
+    window.onload = function() {
+      addMaterialRow();
+      renderNav();
+      renderUI();
+    };
+
+    // MODULE SWITCHER
+    function changeRole() {
+      const role = document.getElementById('userRoleSelect').value;
+      
+      document.getElementById('module-dashboard').classList.add('hidden');
+      document.getElementById('module-merchandiser').classList.add('hidden');
+      document.getElementById('module-grn').classList.add('hidden');
+      document.getElementById('module-issue').classList.add('hidden');
+
+      document.getElementById(`module-${role}`).classList.remove('hidden');
+      renderNav();
+    }
+
+    function renderNav() {
+      const role = document.getElementById('userRoleSelect').value;
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = `
+        <button onclick="document.getElementById('userRoleSelect').value='dashboard'; changeRole();" class="flex items-center space-x-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium ${role === 'dashboard' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'} transition">
+          <i class="fa-solid fa-chart-line w-5"></i><span>⭐ Central Dashboard</span>
+        </button>
+        <button onclick="document.getElementById('userRoleSelect').value='merchandiser'; changeRole();" class="flex items-center space-x-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium ${role === 'merchandiser' ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800 text-slate-300'} transition">
+          <i class="fa-solid fa-list-check w-5"></i><span>👔 Merchant BOM Entry</span>
+        </button>
+        <button onclick="document.getElementById('userRoleSelect').value='grn'; changeRole();" class="flex items-center space-x-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium ${role === 'grn' ? 'bg-emerald-600 text-white' : 'hover:bg-slate-800 text-slate-300'} transition">
+          <i class="fa-solid fa-truck-ramp-box w-5"></i><span>📦 Stock IN (GRN)</span>
+        </button>
+        <button onclick="document.getElementById('userRoleSelect').value='issue'; changeRole();" class="flex items-center space-x-3 w-full px-3 py-2.5 rounded-lg text-sm font-medium ${role === 'issue' ? 'bg-rose-600 text-white' : 'hover:bg-slate-800 text-slate-300'} transition">
+          <i class="fa-solid fa-boxes-packing w-5"></i><span>📤 Stock OUT (Issue)</span>
+        </button>
+      `;
+    }
+
+    // ADD ROW IN BOM
+    function addMaterialRow() {
+      const container = document.getElementById('bom-materials-container');
+      const rowId = Date.now();
+
+      container.insertAdjacentHTML('beforeend', `
+        <div id="row-${rowId}" class="bg-white p-3.5 rounded-lg border border-slate-200 shadow-sm space-y-2">
+          <div class="mb-2 bg-indigo-50/50 p-2 rounded border border-indigo-100 flex items-center justify-between">
+            <div class="flex items-center space-x-2 w-full md:w-2/3">
+              <label class="text-xs font-bold text-indigo-900 whitespace-nowrap"><i class="fa-solid fa-wand-magic-sparkles text-indigo-600 mr-1"></i>Select Pre-defined Material:</label>
+              <select id="preset-select-${rowId}" onchange="autoFillRow('${rowId}', this.value)" class="w-full border rounded p-1 text-xs font-medium text-slate-700 bg-white">
+                ${generatePresetDropdownOptions()}
+              </select>
+            </div>
+            <span class="text-[10px] text-slate-400 font-medium hidden md:inline">Auto-selects Category, Unit & Spec</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-6 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase">Category</label>
+              <select id="cat-${rowId}" class="bom-cat w-full border rounded p-1.5 text-xs font-semibold">
+                <option value="FAB">Fabric (FAB)</option>
+                <option value="BTN">Button (BTN)</option>
+                <option value="THD">Thread (THD)</option>
+                <option value="ZIP">Zipper (ZIP)</option>
+                <option value="LBL">Label (LBL)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase">Colour</label>
+              <input type="text" id="colour-${rowId}" class="bom-colour w-full border rounded p-1.5 text-xs" required placeholder="Navy Blue">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase">Size / Spec</label>
+              <input type="text" id="size-${rowId}" class="bom-size w-full border rounded p-1.5 text-xs" required placeholder="L or 18L">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase">Required Qty</label>
+              <input type="number" min="1" id="qty-${rowId}" class="bom-qty w-full border rounded p-1.5 text-xs" required placeholder="1000">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase">Unit</label>
+              <select id="unit-${rowId}" class="bom-unit w-full border rounded p-1.5 text-xs">
+                <option value="Yards">Yards</option>
+                <option value="Pieces">Pieces</option>
+                <option value="Spools">Spools</option>
+                <option value="Meters">Meters</option>
+                <option value="Kgs">Kgs</option>
+              </select>
+            </div>
+            <div class="flex justify-end items-end">
+              <button type="button" onclick="document.getElementById('row-${rowId}').remove()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 px-3 py-1.5 rounded text-xs font-bold transition">
+                <i class="fa-solid fa-trash-can mr-1"></i> Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function generatePresetDropdownOptions() {
+      let options = '<option value="">-- Choose Item for Auto Fill --</option>';
+      itemPresets.forEach(p => {
+        options += `<option value="${p.id}">${p.name} (${p.category})</option>`;
+      });
+      return options;
+    }
+
+    function updateAllRowDropdowns() {
+      document.querySelectorAll('[id^="preset-select-"]').forEach(select => {
+        const val = select.value;
+        select.innerHTML = generatePresetDropdownOptions();
+        select.value = val;
+      });
+    }
+
+    // AUTO FILL ROW DETAILS BASED ON SELECTION
+    function autoFillRow(rowId, presetId) {
+      if(!presetId) return;
+      const preset = itemPresets.find(p => p.id === parseFloat(presetId));
+      if(!preset) return;
+
+      document.getElementById(`cat-${rowId}`).value = preset.catPrefix;
+      document.getElementById(`unit-${rowId}`).value = preset.unit;
+      if(preset.defaultSize) {
+        document.getElementById(`size-${rowId}`).value = preset.defaultSize;
+      }
+    }
+
+    // MANAGE DROPDOWN PRESETS (MODAL LOGIC)
+    function openPresetModal() {
+      renderPresetTable();
+      document.getElementById('preset-modal').classList.remove('hidden');
+    }
+
+    function renderPresetTable() {
+      const tbody = document.getElementById('preset-table-body');
+      tbody.innerHTML = '';
+
+      itemPresets.forEach(p => {
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2 font-bold text-slate-800">${p.name}</td>
+            <td class="p-2">${p.category}</td>
+            <td class="p-2">${p.unit}</td>
+            <td class="p-2 text-slate-500">${p.defaultSize || '-'}</td>
+            <td class="p-2 text-center space-x-2">
+              <button onclick="editPreset(${p.id})" class="text-indigo-600 font-bold hover:underline">Edit</button>
+              <button onclick="deletePreset(${p.id})" class="text-rose-600 font-bold hover:underline">Delete</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function handleSavePreset(e) {
+      e.preventDefault();
+      const editId = document.getElementById('preset-edit-id').value;
+      const name = document.getElementById('preset-name').value;
+      const catPrefix = document.getElementById('preset-cat').value;
+      const category = document.getElementById('preset-cat').options[document.getElementById('preset-cat').selectedIndex].text.split(' ')[0];
+      const unit = document.getElementById('preset-unit').value;
+      const defaultSize = document.getElementById('preset-size').value;
+
+      if(editId) {
+        const p = itemPresets.find(item => item.id === parseFloat(editId));
+        if(p) {
+          p.name = name;
+          p.catPrefix = catPrefix;
+          p.category = category;
+          p.unit = unit;
+          p.defaultSize = defaultSize;
+        }
+      } else {
+        itemPresets.push({
+          id: Date.now(),
+          name: name,
+          catPrefix: catPrefix,
+          category: category,
+          unit: unit,
+          defaultSize: defaultSize
+        });
+      }
+
+      resetPresetForm();
+      renderPresetTable();
+      updateAllRowDropdowns();
+    }
+
+    function editPreset(id) {
+      const p = itemPresets.find(item => item.id === id);
+      if(!p) return;
+
+      document.getElementById('preset-edit-id').value = p.id;
+      document.getElementById('preset-name').value = p.name;
+      document.getElementById('preset-cat').value = p.catPrefix;
+      document.getElementById('preset-unit').value = p.unit;
+      document.getElementById('preset-size').value = p.defaultSize || '';
+
+      document.getElementById('preset-form-title').innerText = "Edit Material Preset";
+      document.getElementById('preset-submit-btn').innerText = "Update Item";
+    }
+
+    function deletePreset(id) {
+      if(confirm("Are you sure you want to remove this item from the dropdown list?")) {
+        itemPresets = itemPresets.filter(p => p.id !== id);
+        renderPresetTable();
+        updateAllRowDropdowns();
+      }
+    }
+
+    function resetPresetForm() {
+      document.getElementById('preset-edit-id').value = '';
+      document.getElementById('preset-name').value = '';
+      document.getElementById('preset-size').value = '';
+      document.getElementById('preset-form-title').innerText = "Add New Material Preset";
+      document.getElementById('preset-submit-btn').innerText = "Add to Dropdown";
+    }
+
+    // CREATE BOM
+    function handleCreateBOM(e) {
+      e.preventDefault();
+      const so = document.getElementById('bom-so').value;
+      const style = document.getElementById('bom-style').value;
+      const buyer = document.getElementById('bom-buyer').value;
+
+      const rows = document.querySelectorAll('#bom-materials-container > div');
+      if(rows.length === 0) {
+        alert("Please add at least one material item!");
+        return;
+      }
+
+      rows.forEach(row => {
+        const catPrefix = row.querySelector('.bom-cat').value;
+        const category = row.querySelector('.bom-cat').options[row.querySelector('.bom-cat').selectedIndex].text.split(' ')[0];
+        const colour = row.querySelector('.bom-colour').value;
+        const size = row.querySelector('.bom-size').value;
+        const reqQty = parseFloat(row.querySelector('.bom-qty').value);
+        const unit = row.querySelector('.bom-unit').value;
+
+        const autoCode = `${catPrefix}-${colour.substring(0,3).toUpperCase()}-${itemCodeCounter++}`;
+
+        masterBOMItems.push({
+          id: Date.now() + Math.random(),
+          code: autoCode,
+          salesOrder: so,
+          style: style,
+          buyer: buyer,
+          category: category,
+          colour: colour,
+          size: size,
+          requiredQty: reqQty,
+          unit: unit,
+          totalIn: 0,
+          totalOut: 0
+        });
+      });
+
+      alert("BOM Saved Successfully!");
+      e.target.reset();
+      document.getElementById('bom-materials-container').innerHTML = '';
+      addMaterialRow();
+      renderUI();
+      changeRole();
+    }
+
+    // PROCESS STOCK IN (GRN)
+    function handleProcessGRN(e) {
+      e.preventDefault();
+      const itemId = parseFloat(document.getElementById('grn-item-select').value);
+      const qty = parseFloat(document.getElementById('grn-qty').value);
+
+      const item = masterBOMItems.find(i => i.id === itemId);
+      item.totalIn += qty;
+
+      alert(`Stock IN Recorded! +${qty} ${item.unit} added to ${item.code}`);
+      e.target.reset();
+      renderUI();
+    }
+
+    // PROCESS STOCK OUT (ISSUE)
+    function handleProcessIssue(e) {
+      e.preventDefault();
+      const itemId = parseFloat(document.getElementById('issue-item-select').value);
+      const qty = parseFloat(document.getElementById('issue-qty').value);
+
+      const item = masterBOMItems.find(i => i.id === itemId);
+      const currentStock = item.totalIn - item.totalOut;
+
+      if(qty > currentStock) {
+        alert(`Insufficient Stock! Available stock balance is only ${currentStock} ${item.unit}`);
+        return;
+      }
+
+      item.totalOut += qty;
+      alert(`Stock OUT Recorded! -${qty} ${item.unit} issued from ${item.code}`);
+      e.target.reset();
+      renderUI();
+    }
+
+    // DASHBOARD SEARCH & FILTERS
+    function applyDashFilter() {
+      const search = document.getElementById('dash-search').value.toLowerCase();
+      const selectedSo = document.getElementById('dash-so-filter').value;
+      const selectedCat = document.getElementById('dash-cat-filter').value;
+
+      const filtered = masterBOMItems.filter(item => {
+        const matchesSearch = item.code.toLowerCase().includes(search) || 
+                              item.style.toLowerCase().includes(search) ||
+                              item.buyer.toLowerCase().includes(search) ||
+                              item.colour.toLowerCase().includes(search);
+        const matchesSo = selectedSo === '' || item.salesOrder === selectedSo;
+        const matchesCat = selectedCat === '' || item.category === selectedCat;
+
+        return matchesSearch && matchesSo && matchesCat;
+      });
+
+      renderDashTable(filtered);
+    }
+
+    function resetDashFilters() {
+      document.getElementById('dash-search').value = '';
+      document.getElementById('dash-so-filter').value = '';
+      document.getElementById('dash-cat-filter').value = '';
+      renderDashTable(masterBOMItems);
+    }
+
+    // EDIT MODAL LOGIC
+    function openEditModal(id) {
+      const item = masterBOMItems.find(i => i.id === id);
+      if(!item) return;
+
+      document.getElementById('edit-item-id').value = item.id;
+      document.getElementById('edit-code').value = item.code;
+      document.getElementById('edit-so').value = item.salesOrder;
+      document.getElementById('edit-style').value = item.style;
+      document.getElementById('edit-colour').value = item.colour;
+      document.getElementById('edit-size').value = item.size;
+      document.getElementById('edit-qty').value = item.requiredQty;
+      document.getElementById('edit-unit').value = item.unit;
+
+      document.getElementById('edit-modal').classList.remove('hidden');
+    }
+
+    function handleSaveEdit(e) {
+      e.preventDefault();
+      const id = parseFloat(document.getElementById('edit-item-id').value);
+      const item = masterBOMItems.find(i => i.id === id);
+
+      if(item) {
+        item.salesOrder = document.getElementById('edit-so').value;
+        item.style = document.getElementById('edit-style').value;
+        item.colour = document.getElementById('edit-colour').value;
+        item.size = document.getElementById('edit-size').value;
+        item.requiredQty = parseFloat(document.getElementById('edit-qty').value);
+        item.unit = document.getElementById('edit-unit').value;
+
+        alert("Updated Successfully!");
+        closeModal('edit-modal');
+        renderUI();
+      }
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    // RENDER UI METRICS & TABLES
+    function renderUI() {
+      // Metrics
+      const totalReq = masterBOMItems.reduce((acc, i) => acc + i.requiredQty, 0);
+      const totalIn = masterBOMItems.reduce((acc, i) => acc + i.totalIn, 0);
+      const totalPending = masterBOMItems.reduce((acc, i) => acc + Math.max(0, i.requiredQty - i.totalIn), 0);
+      const totalOut = masterBOMItems.reduce((acc, i) => acc + i.totalOut, 0);
+      const totalBal = masterBOMItems.reduce((acc, i) => acc + (i.totalIn - i.totalOut), 0);
+
+      document.getElementById('dash-total-req').innerText = totalReq;
+      document.getElementById('dash-total-in').innerText = totalIn;
+      document.getElementById('dash-total-pending').innerText = totalPending;
+      document.getElementById('dash-total-out').innerText = totalOut;
+      document.getElementById('dash-total-balance').innerText = totalBal;
+
+      // Populate Filters Dropdowns
+      const dashSoSelect = document.getElementById('dash-so-filter');
+      const uniqueSOs = [...new Set(masterBOMItems.map(i => i.salesOrder))];
+      dashSoSelect.innerHTML = '<option value="">All Sales Orders (SO)</option>';
+      uniqueSOs.forEach(so => dashSoSelect.innerHTML += `<option value="${so}">${so}</option>`);
+
+      // Populate Selects for Stock IN & Stock OUT (WITH CATEGORY INCLUDED)
+      const grnSelect = document.getElementById('grn-item-select');
+      const issueSelect = document.getElementById('issue-item-select');
+      
+      grnSelect.innerHTML = '<option value="">-- Choose Item Code --</option>';
+      issueSelect.innerHTML = '<option value="">-- Choose Item Code --</option>';
+
+      masterBOMItems.forEach(item => {
+        // Updated Label to display Category along with Code
+        const grnOptionText = `[${item.code}] (${item.category}) - ${item.salesOrder} | ${item.colour} (${item.size})`;
+        const issueOptionText = `[${item.code}] (${item.category}) - ${item.salesOrder} | ${item.colour} (Avail: ${item.totalIn - item.totalOut} ${item.unit})`;
+        
+        grnSelect.innerHTML += `<option value="${item.id}">${grnOptionText}</option>`;
+        issueSelect.innerHTML += `<option value="${item.id}">${issueOptionText}</option>`;
+      });
+
+      renderDashTable(masterBOMItems);
+    }
+
+    function renderDashTable(itemsList) {
+      const dashBody = document.getElementById('dash-master-table-body');
+      dashBody.innerHTML = '';
+
+      itemsList.forEach(item => {
+        const pendingQty = item.requiredQty - item.totalIn;
+        const stockBalance = item.totalIn - item.totalOut;
+
+        let pendingBadge = '';
+        if (pendingQty > 0) {
+          pendingBadge = `<span class="bg-orange-100 text-orange-700 px-2 py-0.5 rounded font-bold">${pendingQty} ${item.unit}</span>`;
+        } else {
+          pendingBadge = `<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded font-bold">✔ Completed</span>`;
+        }
+
+        dashBody.innerHTML += `
+          <tr class="hover:bg-slate-50 border-b">
+            <td class="py-3 px-3 font-mono font-bold text-indigo-600">${item.code}</td>
+            <td class="py-3 px-3 font-semibold">${item.salesOrder} <br><span class="text-[10px] text-slate-400">${item.style} (${item.buyer})</span></td>
+            <td class="py-3 px-3"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[10px] font-bold">${item.category}</span></td>
+            <td class="py-3 px-3 font-medium">${item.colour} / <span class="text-indigo-600 font-bold">${item.size}</span></td>
+            <td class="py-3 px-3 font-bold text-slate-800">${item.requiredQty} ${item.unit}</td>
+            <td class="py-3 px-3 font-bold text-emerald-600 bg-emerald-50/50">+${item.totalIn} ${item.unit}</td>
+            <td class="py-3 px-3 font-bold bg-orange-50/50">${pendingBadge}</td>
+            <td class="py-3 px-3 font-bold text-rose-600 bg-rose-50/50">-${item.totalOut} ${item.unit}</td>
+            <td class="py-3 px-3 font-bold text-blue-600 bg-blue-50/50">${stockBalance} ${item.unit}</td>
+            <td class="py-3 px-3 text-center">
+              <button onclick="openEditModal(${item.id})" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-bold px-2.5 py-1 rounded text-xs transition">
+                <i class="fa-solid fa-pen-to-square mr-1"></i> Edit
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+  </script>
+</body>
+</html>
